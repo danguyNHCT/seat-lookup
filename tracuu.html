@@ -207,6 +207,16 @@
             font-weight: 600;
         }
 
+        /* Chú thích dưới ô kết quả: vạch xanh bên trái, chữ nghiêng, không khung để không lấn át ô vàng */
+        .result-note {
+            color: #475569;
+            padding: 4px 0 4px 14px;
+            border-left: 3px solid #7ed3f7;
+            font-size: 14px;
+            font-style: italic;
+            line-height: 1.5;
+        }
+
         .seating-chart {
             background: linear-gradient(135deg, #fefce8 0%, #fef3c7 100%);
             padding: 20px;
@@ -465,6 +475,8 @@
         @media (max-width: 768px) {
             .container { padding: 20px; }
             .header .event-title { font-size: 1.2em; }
+            /* Màn hình hẹp: ưu tiên xuống dòng sau dấu phẩy, nếu vẫn dài thì chia dòng đều nhau */
+            .header .event-title .phrase { display: inline-block; text-wrap: balance; }
             .header h1 { font-size: 1.3em; }
             .input-tooltip { padding: 10px 12px; font-size: 13px; }
             .input-group { flex-direction: column; }
@@ -478,7 +490,9 @@
         }
 
         @media (max-width: 480px) {
-            .header .event-title { font-size: 1em; }
+            /* Cỡ chữ co theo bề rộng điện thoại để mỗi cụm từ nằm gọn trên một dòng */
+            .header .event-title { font-size: clamp(12px, 3.75vw, 16px); letter-spacing: 0.2px; }
+            .header .event-title .highlight { font-size: 1.45em; }
             .header h1 { font-size: 1.1em; }
             .input-tooltip { padding: 8px 10px; font-size: 12px; }
             .seat { width: 28px; height: 22px; font-size: 8px; }
@@ -496,8 +510,8 @@
         <div class="header">
             <div class="event-title">
                 <span class="highlight">HỘI NGHỊ</span><br>
-                TỔNG KẾT CÔNG TÁC ĐẢNG, HOẠT ĐỘNG KINH DOANH NĂM 2026<br>
-                VÀ TRIỂN KHAI NHIỆM VỤ NĂM 2027
+                <span class="phrase">TỔNG KẾT CÔNG TÁC ĐẢNG,</span> <span class="phrase">HOẠT ĐỘNG KINH DOANH NĂM&nbsp;2026</span><br>
+                <span class="phrase">VÀ TRIỂN KHAI NHIỆM VỤ NĂM&nbsp;2027</span>
             </div>
                    </div>
 
@@ -536,6 +550,9 @@
                     </div>
                 </div>
             </div>
+            <div class="result-note" id="resultNote">
+                <span><strong>Lưu ý:</strong> Sơ đồ chỗ ngồi được cập nhật đến trước giờ khai mạc. Kính đề nghị đại biểu tra cứu lại khi đến dự Hội nghị.</span>
+            </div>
         </div>
 
         <div class="seating-chart">
@@ -570,6 +587,18 @@
             }
         }
 
+        // Tách một dòng tiêu đề thành các cụm sau dấu phẩy, giữ "NĂM 20xx" không bị rời nhau
+        function appendTitleLine(title, line) {
+            title.append(document.createElement('br'));
+            line.replace(/(năm) (\d{4})/gi, '$1\u00a0$2').replace(/,\s+/g, ',\n').split('\n').forEach((text, i) => {
+                const phrase = document.createElement('span');
+                phrase.className = 'phrase';
+                phrase.textContent = text;
+                if (i) title.append(' ');
+                title.append(phrase);
+            });
+        }
+
         // Lấy tên sự kiện từ Sheet. Tạm ẩn (vẫn giữ chỗ) để không nháy tên cũ;
         // quá 5 giây hoặc lỗi mạng thì hiện tên ghi sẵn trong trang.
         async function loadEventTitle() {
@@ -585,7 +614,7 @@
                     highlight.className = 'highlight';
                     highlight.textContent = big || '';
                     title.replaceChildren(highlight);
-                    lines.filter(Boolean).forEach(line => title.append(document.createElement('br'), line));
+                    lines.filter(Boolean).forEach(line => appendTitleLine(title, line));
                 }
             } catch (err) {
                 console.warn('Không lấy được tên sự kiện:', err);
@@ -790,6 +819,8 @@
             document.getElementById('fullName').textContent = delegate.fullName;
             document.getElementById('seatNumber').textContent = (delegate.row === 'A' || delegate.row === 'B') ? 'VIP' : delegate.seatNumber;
             document.getElementById('rowNumber').textContent = delegate.row;
+            // Hàng VIP (A, B) không hiển thị chú thích
+            document.getElementById('resultNote').classList.toggle('hidden', delegate.row === 'A' || delegate.row === 'B');
             document.getElementById('resultSection').classList.remove('hidden');
         }
 
